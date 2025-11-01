@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Conversor de Pesos</title>
+</head>
+
+<body>
+    <h2>Conversor de Pesos</h2>
+
+    <label>Cantidad en pesos:</label>
+    <input type="number" id="cantidad" placeholder="Ingresa cantidad"><br><br>
+
+    <label><input type="radio" name="moneda" value="USD"> Dólar (USD)</label><br>
+    <label><input type="radio" name="moneda" value="EURO"> Euro (EUR)</label><br>
+    <label><input type="radio" name="moneda" value="JPY"> Yen (JPY)</label><br><br>
+
+    <button onclick="convertir()">Aceptar</button>
+
+    <p id="resultado"></p>
+
+    <script>
+        // Función para obtener los datos del servidor con Promise y XMLHttpRequest
+        async function getFile() {
+            let myPromise = new Promise(function (resolve) {
+                let req = new XMLHttpRequest();
+                req.open('GET', "http://18.222.133.113/ejercicio16/");
+                req.onload = function () {
+                    if (req.status == 200) {
+                        resolve(req.response);
+                    } else {
+                        resolve("File not Found");
+                    }
+                };
+                req.send();
+            });
+            return await myPromise;
+        }
+
+        // Función principal para convertir pesos a moneda seleccionada
+        async function convertir() {
+            const cantidad = parseFloat(document.getElementById("cantidad").value);
+            const monedaSeleccionada = document.querySelector('input[name="moneda"]:checked');
+            const resultadoDiv = document.getElementById("resultado");
+
+            if (isNaN(cantidad) || cantidad <= 0) {
+                resultadoDiv.textContent = "Por favor, ingresa una cantidad válida.";
+                return;
+            }
+            if (!monedaSeleccionada) {
+                resultadoDiv.textContent = "Selecciona una moneda para convertir.";
+                return;
+            }
+
+            const respuesta = await getFile();
+
+            if (respuesta === "File not Found") {
+                resultadoDiv.textContent = "No se pudo obtener la información del servidor.";
+                return;
+            }
+
+            // Convertimos la respuesta a un arreglo de objetos
+            const datos = JSON.parse(respuesta);
+
+            // Buscamos la moneda seleccionada dentro del arreglo
+            const tipo = monedaSeleccionada.value;
+            const monedaEncontrada = datos.find(m => m.moneda === tipo);
+
+            if (!monedaEncontrada) {
+                resultadoDiv.textContent = "No se encontró la tasa para la moneda seleccionada.";
+                return;
+            }
+
+            // Usamos el valor encontrado
+            const tasa = monedaEncontrada.valor;
+            const convertido = cantidad / tasa;
+
+            resultadoDiv.textContent =
+                "Resultado: " + convertido.toFixed(2) + " " + tipo;
+        }
+    </script>
+</body>
+
+</html>
